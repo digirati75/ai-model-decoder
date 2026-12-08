@@ -12,7 +12,7 @@
    COLOUR white ground, ink, red tab for the one thing that matters, slate for data, pale panels
    TYPE system serif for headings, system sans for text (no web fonts, so nothing is sent to font servers and it works offline)
    LAYOUT title and input across the top, the decoded strip full width, then explanation beside facts and fit; stacks on phones */
-:root{color-scheme:light dark;--bg:light-dark(#ffffff,#10191e);--ink:light-dark(#121212,#e9eef1);--mute:light-dark(#4a5560,#a9b6bf);--red:light-dark(#c8100a,#ff6a5f);--slate:light-dark(#2e6f8e,#7fc0dd);--panel:light-dark(#e3ecf0,#18262e);--line:light-dark(#c9d5db,#2b3b45);--good:light-dark(#1d7a3e,#6fd394);--warn:light-dark(#9a5b00,#f2b866)}
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#10191e);--ink:light-dark(#121212,#e9eef1);--mute:light-dark(#4a5560,#a9b6bf);--red:light-dark(#c8100a,#ff6a5f);--slate:light-dark(#2e6f8e,#7fc0dd);--panel:light-dark(#e3ecf0,#18262e);--line:light-dark(#c9d5db,#2b3b45);--good:light-dark(#1d7a3e,#6fd394);--warn:light-dark(#9a5b00,#f2b866);--onacc:light-dark(#ffffff,#10191e)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 html{scroll-padding-top:24px}
@@ -30,7 +30,7 @@ code,pre{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
 
 <style>
 .top{border-bottom:1px solid var(--line);padding:28px 0 24px}
-.tab{display:inline-block;background:var(--red);color:#fff;font-weight:700;font-size:14px;padding:4px 10px;margin-bottom:14px}
+.tab{display:inline-block;background:var(--red);color:var(--onacc);font-weight:700;font-size:14px;padding:4px 10px;margin-bottom:14px}
 .top h1{font-size:clamp(32px,4.4vw,48px)}
 .lede{color:var(--mute);margin:10px 0 18px;max-width:62ch}
 .search{position:relative;display:flex;gap:10px;flex-wrap:wrap}
@@ -76,16 +76,16 @@ code,pre{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
 .seg:hover{transform:translateY(-2px)}
 .seg b{font:600 clamp(18px,2.4vw,26px)/1.1 ui-monospace,Menlo,Consolas,monospace;padding:10px 12px;overflow-wrap:anywhere}
 .seg i{font-style:normal;font-size:13px;font-weight:600;padding:4px 12px;background:var(--ink);color:var(--bg)}
-.seg[data-c=Family] i{background:var(--red);color:#fff}
+.seg[data-c=Family] i{background:var(--red);color:var(--onacc)}
 .seg[data-c=Family]{border-color:var(--red)}
-.seg[data-c=Size] i,.seg[data-c=Compression] i{background:var(--slate);color:#fff}
+.seg[data-c=Size] i,.seg[data-c=Compression] i{background:var(--slate);color:var(--onacc)}
 .seg[data-c=Size],.seg[data-c=Compression]{border-color:var(--slate)}
 .seg[data-c=Uploader],.seg[data-c=Other],.seg[data-c=Version]{border-style:dashed}
 .seg[data-c=Uploader] i,.seg[data-c=Other] i,.seg[data-c=Version] i{background:var(--panel);color:var(--ink)}
 .legend{font-size:14px;color:var(--mute);margin:0 0 6px}
 .badge{display:inline-block;font-size:12px;font-weight:700;padding:2px 8px;border-radius:999px;white-space:nowrap;vertical-align:2px}
 .b-name{background:var(--panel);color:var(--ink)}
-.b-data{background:var(--slate);color:#fff}
+.b-data{background:var(--slate);color:var(--onacc)}
 .b-est{background:transparent;color:var(--warn);border:1px solid var(--warn)}
 .empty{padding:20px;border:2px dashed var(--line);border-radius:6px;color:var(--mute)}
 </style>
@@ -146,6 +146,10 @@ dl.facts dd{margin:0;font-weight:600;overflow-wrap:anywhere}
 .term .lib{font-size:14px;color:var(--mute);margin:0}
 .term:target{outline:3px solid var(--red)}
 footer{padding:28px 0 40px;font-size:14px;color:var(--mute)}
+.acts{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center;margin:4px 0 0;font-size:14px}
+.acts .btn{min-height:40px;padding:6px 14px;font-size:14px}
+.print-only{display:none}
+@media print{body.print-gloss>*:not(.gloss){display:none!important}body.print-gloss .gloss{background:#fff;padding:0;color:#000}body.print-gloss .no-print{display:none}body.print-gloss .print-only{display:block}body.print-gloss .terms{display:block;columns:2;column-gap:18px}body.print-gloss .term{break-inside:avoid;border:1px solid #999;border-top:3px solid #000;margin:0 0 7px;padding:5px 9px;font-size:9.5pt;line-height:1.28;background:#fff;color:#000}body.print-gloss .term p{margin:0 0 3px}body.print-gloss .term h3{font-size:11pt;margin-bottom:2px}body.print-gloss .term .lib{color:#333;font-size:9pt}body.print-gloss .gloss h2{font-size:17pt}@page{margin:0.45in}body.print-gloss .wrap{padding:0;max-width:none}body.print-gloss .gloss .lede{font-size:10pt}body.print-gloss #glsrc{margin:0 0 8px;font-size:9pt}body.print-gloss .gloss .lede{margin:4px 0 10px;color:#333}}
 footer p{max-width:80ch}
 </style>
 
@@ -176,6 +180,7 @@ footer p{max-width:80ch}
         </div>
         <p class="small" id="hwhint">Example settings shown. Change them to match your computer; they're remembered in this browser only.</p>
         <div id="fit"></div>
+        <p class="small">For a detailed hardware check with speed estimates, try <a href="https://canirun.ai">canirun.ai</a>.</p>
       </section>
       <section class="panel how" aria-labelledby="howh">
         <h3 id="howh">How to get it</h3>
@@ -190,6 +195,8 @@ footer p{max-width:80ch}
   <div class="wrap">
     <h2 id="glh">AI terms in plain English</h2>
     <p class="lede">The words that show up in model names and AI news, with a library comparison where it helps.</p>
+    <p class="no-print"><button class="btn ghost" type="button" id="printgl">Print this glossary</button></p>
+    <p class="print-only small" id="glsrc"></p>
     <div class="terms">
       <article class="term key" id="g-how"><h3>How it works</h3><p>The AI predicts the next word, one piece at a time, based on patterns it learned from huge amounts of text. It isn't looking anything up unless it's connected to a tool.</p><p class="lib">That's why it can sound confident and still be wrong, and why answers need checking.</p></article>
       <article class="term" id="g-tokens"><h3>Tokens</h3><p>The chunks the AI reads and writes, often part of a word. A common rule of thumb is that one token is about three-quarters of an English word.</p></article>
@@ -198,7 +205,10 @@ footer p{max-width:80ch}
       <article class="term" id="g-layers"><h3>Layers</h3><p>The stages your words pass through inside the model. Each layer refines its understanding before the answer comes out.</p></article>
       <article class="term" id="g-moe"><h3>Mixture of experts</h3><p>The model holds many specialist sections, and a router sends each token to only a few. "30b-a3b" means 30 billion in total, about 3 billion working at a time.</p><p class="lib">Like reference desk triage handing a question to the right subject specialist.</p></article>
       <article class="term" id="g-quant"><h3>Quantization</h3><p>Rounding the model's numbers so the file is smaller. "Q4" or "4bit" means about 4 bits per number instead of 16: a much smaller download with a small loss in quality.</p></article>
-      <article class="term" id="g-mcp"><h3>MCP (Model Context Protocol)</h3><p>A shared standard that lets AI apps connect to outside tools and data, such as a calendar or a database.</p><p class="lib">It does for AI roughly what SIP2 does for self-check machines talking to the ILS.</p></article>
+      <article class="term key" id="g-local"><h3>Local vs. cloud</h3><p>A local model runs on your own computer, so what you type stays there. A cloud model runs on a company's servers, so what you type is sent to them. Ollama names ending in "cloud" run online.</p><p class="lib">For patron questions and personal information, local keeps the conversation in the building.</p></article>
+      <article class="term" id="g-tools"><h3>Tools and MCP</h3><p>Some models can use tools: instead of only writing text, they ask the app they run in to do something, like search the web or check a calendar, and then use the result. <b>MCP</b> (Model Context Protocol) is one shared standard for connecting those tools, so a tool built once works with many AI apps.</p><p class="lib">MCP does for AI roughly what SIP2 does for self-check machines talking to the ILS.</p></article>
+      <article class="term" id="g-license"><h3>Open weights and licenses</h3><p>"Open weights" means you can download and run the model yourself. It doesn't always mean you can use it any way you like. Meta's Llama comes with its own community license and acceptable use policy; Qwen 3 and Gemma 4 use the standard Apache 2.0 license.</p><p class="lib">Check the license on the model's page before building anything public.</p></article>
+      <article class="term" id="g-embed"><h3>Embeddings</h3><p>Embedding models turn text into lists of numbers that capture meaning, so a search tool can find passages that mean the same thing even when the words differ. They power smarter document search. They don't chat.</p><p class="lib">Think of subject headings that are calculated instead of assigned.</p></article>
       <article class="term" id="g-format"><h3>File formats</h3><p><b>GGUF</b> runs on ordinary Windows, Mac and Linux computers through Ollama, LM Studio or llama.cpp. <b>MLX</b> runs only on Apple Silicon Macs. <b>AWQ</b> and <b>GPTQ</b> are for NVIDIA cards on servers.</p></article>
       <article class="term" id="g-instruct"><h3>Instruct, base and thinking</h3><p><b>Instruct</b> (or "it") is tuned to chat and follow directions. <b>Base</b> is the raw model, mostly for developers. <b>Thinking</b> models reason step by step before answering: better at logic, slower.</p></article>
     </div>
@@ -222,8 +232,12 @@ footer p{max-width:80ch}
   const $ = id => document.getElementById(id);
   const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
   const BADGE = {name:'<span class="badge b-name">From the name</span>', data:'<span class="badge b-data">From model data</span>', est:'<span class="badge b-est">Estimate</span>'};
-  const GL = {quant:"g-quant", moe:"g-moe", params:"g-params", context:"g-context", instruct:"g-instruct", thinking:"g-instruct", format:"g-format", mcp:"g-mcp"};
+  const GL = {quant:"g-quant", moe:"g-moe", params:"g-params", context:"g-context", instruct:"g-instruct", thinking:"g-instruct", format:"g-format", tools:"g-tools", local:"g-local", embed:"g-embed"};
   let current = null;
+  // Where "Report a problem" goes. Change this if the repository moves.
+  const REPORT_URL = "https://github.com/digirati75/ai-model-decoder/issues/new";
+  function shareLink(name) { return location.href.split(/[?#]/)[0] + "?q=" + encodeURIComponent(name); }
+  function prompt0(btn, link) { btn.insertAdjacentHTML("afterend", '<input class="sharebox" readonly aria-label="Link to this result" value="' + esc(link) + '" style="font-size:14px;padding:6px;min-width:0;width:min(100%,420px)">'); const i = btn.nextElementSibling; i.select(); btn.remove(); }
 
   $("about").textContent = data
     ? "Model facts come from llmfit by Alex Jones (MIT License), github.com/AlexsJones/llmfit. This copy lists " + data.models.length.toLocaleString("en-US") + " models with at least " + data.minDownloads.toLocaleString("en-US") + " downloads, saved " + data.generated + "."
@@ -247,6 +261,7 @@ footer p{max-width:80ch}
     current = r;
     if (!r.model && !r.file) { $("out").innerHTML = '<p class="empty">Type or paste a model name above, or pick one of the examples.</p>'; ["parts","notes","facts","fit","how"].forEach(i => $(i).innerHTML = ""); return; }
     renderTop(r); renderParts(r); renderFacts(r); renderFit(r); renderHow(r);
+    try { history.replaceState(null, "", shareLink(r.input)); } catch (e) {}
   }
 
   function summary(r) {
@@ -270,7 +285,14 @@ footer p{max-width:80ch}
   function renderTop(r) {
     const segs = r.parts.map((p, i) => '<button type="button" class="seg" data-c="' + esc(p.cat) + '" data-i="' + i + '"><b>' + esc(p.label) + '</b><i>' + esc(p.cat) + '</i></button>').join("");
     $("out").innerHTML = '<p class="summary">' + esc(summary(r)) + '</p>' +
-      (segs ? '<div class="strip" aria-label="The name, split into parts">' + segs + '</div><p class="legend">Select a part to jump to its explanation.</p>' : '');
+      (segs ? '<div class="strip" aria-label="The name, split into parts">' + segs + '</div><p class="legend">Select a part to jump to its explanation.</p>' : '') +
+      '<p class="acts"><button class="btn ghost" type="button" id="sharebtn">Copy link to this result</button>' +
+      '<a href="' + esc(REPORT_URL + '?title=' + encodeURIComponent('Decoder: ' + r.input) + '&body=' + encodeURIComponent('Model name: ' + r.input + '\n\nWhat looks wrong:\n')) + '">Report a problem with this result</a></p>';
+    $("sharebtn").addEventListener("click", e => {
+      const link = shareLink(r.input), btn = e.currentTarget;
+      const done = () => { btn.textContent = "Link copied"; setTimeout(() => btn.textContent = "Copy link to this result", 1600); };
+      try { navigator.clipboard.writeText(link).then(done, () => { prompt0(btn, link); }); } catch (err) { prompt0(btn, link); }
+    });
     $("out").querySelectorAll(".seg").forEach(b => b.addEventListener("click", () => {
       const li = document.getElementById("part-" + b.dataset.i);
       if (!li) return;
@@ -351,7 +373,7 @@ footer p{max-width:80ch}
 
   function renderHow(r) {
     const h = D.howTo(r);
-    $("how").innerHTML = h.steps.map(s => '<p>' + esc(s.text) + '</p>' + (s.code ? '<div class="codebox"><pre><code>' + esc(s.code) + '</code></pre><button class="btn ghost copy" type="button" data-code="' + esc(s.code) + '">Copy</button></div>' : '')).join("") +
+    $("how").innerHTML = h.steps.map(s => '<p>' + esc(s.text) + '</p>' + (s.code ? '<div class="codebox"><pre tabindex="0" aria-label="Command"><code>' + esc(s.code) + '</code></pre><button class="btn ghost copy" type="button" data-code="' + esc(s.code) + '">Copy</button></div>' : '')).join("") +
       (h.link ? '<p><a href="' + esc(h.link.href) + '">' + esc(h.link.text) + '</a></p>' : '') +
       (r.match && r.owner && r.kind !== "ollama" ? lookupBtn(r) : '');
     $("how").querySelectorAll(".copy").forEach(b => b.addEventListener("click", () => {
@@ -393,8 +415,18 @@ footer p{max-width:80ch}
   $("form").addEventListener("submit", e => { e.preventDefault(); closeSugg(); run(q.value); });
   document.querySelectorAll(".chip").forEach(c => c.addEventListener("click", () => { q.value = c.textContent; closeSugg(); run(q.value); }));
 
+  $("glsrc").textContent = "From the Model Name Decoder: " + location.href.split(/[?#]/)[0];
+  $("printgl").addEventListener("click", () => {
+    document.body.classList.add("print-gloss");
+    const done = () => { document.body.classList.remove("print-gloss"); window.removeEventListener("afterprint", done); };
+    window.addEventListener("afterprint", done);
+    try { window.print(); } catch (e) { done(); }
+  });
+
   loadHw(); syncHwFields();
-  q.value = "qwen3:30b-a3b-instruct-2507-q4_K_M";
+  let start = "qwen3:8b";
+  try { const p = new URLSearchParams(location.search).get("q"); if (p && p.trim()) start = p.trim().slice(0, 300); } catch (e) {}
+  q.value = start;
   run(q.value);
 }
 </script>

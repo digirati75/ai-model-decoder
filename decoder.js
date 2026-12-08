@@ -114,8 +114,8 @@
     asr: ["ASR", "Speech-to-text: turns audio into written text. Not a chatbot.", null],
     tts: ["TTS", "Text-to-speech: reads text aloud. Not a chatbot.", null],
     audio: ["Audio", "Works with sound.", null],
-    embed: ["Embedding", "Turns text into numbers for search tools. Not a chatbot.", null],
-    embedding: ["Embedding", "Turns text into numbers for search tools. Not a chatbot.", null],
+    embed: ["Embedding", "Turns text into numbers for search tools. Not a chatbot.", "embed"],
+    embedding: ["Embedding", "Turns text into numbers for search tools. Not a chatbot.", "embed"],
     rerank: ["Reranker", "Sorts search results by relevance. Not a chatbot.", null],
     reranker: ["Reranker", "Sorts search results by relevance. Not a chatbot.", null],
     guard: ["Guard", "A safety filter that checks text. Not a general chatbot.", null],
@@ -127,12 +127,12 @@
     experimental: ["Experimental", "An early, experimental release.", null],
     hf: ["hf", "Converted to work with Hugging Face's software.", null],
     moe: ["MoE", "Mixture of experts: only part of the model works on each word.", "moe"],
-    tools: ["Tools", "Can call outside tools or functions.", "mcp"],
+    tools: ["Tools", "Can ask the app it runs in to use outside tools, like a search or a calculator.", "tools"],
     qat: ["QAT", "Quantization-aware training: trained to stay accurate after compression.", "quant"],
     dwq: ["DWQ", "An MLX compression method meant to keep quality closer to the original.", "quant"],
     mtp: ["MTP", "Multi-token prediction, a feature meant to speed up responses.", null],
     latest: ["latest", "Ollama's default version. The name doesn't say which size you get; check the model's Tags page.", null],
-    cloud: ["Cloud", "Runs on Ollama's online servers instead of your computer.", null],
+    cloud: ["Cloud", "Runs on Ollama's online servers instead of your computer, so what you type is sent to them.", "local"],
     gguf: ["GGUF", "A file format for running models on ordinary computers. Works with Ollama, LM Studio and llama.cpp.", "format"],
     mlx: ["MLX", "Apple's format. Runs only on Apple Silicon Macs (M1 or newer).", "format"],
     awq: ["AWQ", "A compressed format for NVIDIA graphics cards, mostly used on servers.", "format"],
@@ -273,7 +273,7 @@
     }
     if (fam) {
       res.family = fam;
-      res.parts.push({ label: fam.token, text: (fam.later ? "Belongs to " : "") + fam.name + (fam.version ? " version " + fam.version : "") + ", made by " + fam.maker + ". " + fam.blurb, src: "name" });
+      res.parts.push({ label: fam.token, text: (fam.later ? "Belongs to " : "") + fam.name + (fam.version ? " version " + fam.version : "") + ", made by " + fam.maker + ". " + fam.blurb, src: "name", gl: /mbedding/.test(fam.blurb) ? "embed" : undefined });
       var other = findFamilyInside(baseLower, fam);
       if (other) res.parts.push({ label: other.token, text: "Built on " + other.name + " (" + other.maker + ").", src: "name" });
     }
