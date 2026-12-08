@@ -117,7 +117,7 @@ dl.facts dd{margin:0;font-weight:600;overflow-wrap:anywhere}
 </style>
 
 <style>
-.hw{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin-bottom:14px}
+.hw{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px;margin-bottom:14px}
 .hw label{font-size:14px;font-weight:600;display:flex;flex-direction:column;gap:4px}
 .hw label[hidden]{display:none}
 .hw select{font:inherit;font-size:16px;min-height:44px;padding:8px;border:1px solid var(--mute);border-radius:4px;background:var(--bg);color:var(--ink)}
@@ -171,13 +171,14 @@ footer p{max-width:80ch}
         <div class="hw">
           <label for="os">Computer
             <select id="os"><option value="win">Windows PC</option><option value="mac-arm">Mac, Apple Silicon (M1 or newer)</option><option value="mac-intel">Mac, Intel</option><option value="linux">Linux PC</option></select></label>
-          <label for="gpu" id="gpuL">Graphics card
-            <select id="gpu"><option value="none">None or built-in</option><option value="nvidia" selected>NVIDIA</option><option value="amd">AMD</option><option value="intel">Intel Arc</option></select></label>
+          <label for="gpu" id="gpuL">Graphics
+            <select id="gpu" aria-describedby="gpuhint"><option value="none">None (processor only)</option><option value="igpu">Built into the processor</option><option value="aimax">AMD Ryzen AI Max</option><option value="nvidia" selected>NVIDIA card</option><option value="amd">AMD Radeon card</option><option value="intel">Intel Arc card</option></select></label>
           <label for="vram" id="vramL">Graphics memory
             <select id="vram"><option>4</option><option>6</option><option selected>8</option><option>10</option><option>12</option><option>16</option><option>20</option><option>24</option><option>32</option><option>48</option></select></label>
           <label for="ram">System memory (RAM)
             <select id="ram"><option>8</option><option selected>16</option><option>24</option><option>32</option><option>36</option><option>48</option><option>64</option><option>96</option><option>128</option></select></label>
         </div>
+        <p class="small" id="gpuhint">No separate graphics card? Choose "Built into the processor." That covers most laptops and mini PCs, including AMD Radeon 780M or 890M and Intel built-in graphics. Mini PCs and laptops with a Ryzen AI Max chip have their own choice.</p>
         <p class="small" id="hwhint">Example settings shown. Change them to match your computer; they're remembered in this browser only.</p>
         <div id="fit"></div>
         <p class="small">For a detailed hardware check with speed estimates, try <a href="https://canirun.ai">canirun.ai</a>.</p>
@@ -251,7 +252,8 @@ footer p{max-width:80ch}
   function syncHwFields() {
     const mac = $("os").value.startsWith("mac");
     $("gpuL").hidden = mac;
-    $("vramL").hidden = mac || $("gpu").value === "none";
+    $("vramL").hidden = mac || !/^(nvidia|amd|intel)$/.test($("gpu").value);
+    $("gpuhint").hidden = mac;
   }
   ["os","gpu","vram","ram"].forEach(k => $(k).addEventListener("change", () => { syncHwFields(); saveHw(); $("hwhint").textContent = "Saved in this browser only."; if (current) renderFit(current); }));
 
@@ -365,7 +367,7 @@ footer p{max-width:80ch}
     if (e && !formatBlock) {
       const orig = r.format === "original";
       h += '<div class="nums"><div>Download size<b>about ' + esc(D.gb(orig ? e.q4DownloadGB : e.downloadGB)) + ' GB</b></div><div>Memory needed<b>about ' + esc(D.gb(orig ? e.q4NeedGB : e.needGB)) + ' GB</b></div></div>';
-      if (e.assumedBits && !orig) h += '<p class="small">No compression level in the name, so this assumes Q4_K_M (4-bit).</p>';
+      if (e.assumedBits && !orig) h += '<p class="small">No compression level in the name, so this assumes ' + esc(e.assumedLabel) + '.</p>';
     }
     if (f.detail && f.detail.length) h += '<ul class="fitd">' + f.detail.map(d => '<li>' + esc(d) + '</li>').join("") + '</ul>';
     $("fit").innerHTML = h || '<p class="small">Not enough information to estimate.</p>';

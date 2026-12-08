@@ -551,22 +551,24 @@
   }
 
   // ---------- Hardware fit (rough estimates) ----------
-  // hw = { os: "win"|"linux"|"mac-arm"|"mac-intel", gpu: "none"|"nvidia"|"amd"|"intel", vram: GB, ram: GB }
+  // hw = { os: "win"|"linux"|"mac-arm"|"mac-intel", gpu: "none"|"igpu"|"aimax"|"nvidia"|"amd"|"intel", vram: GB, ram: GB }
   function estimate(res) {
     var params = (res.match && res.match.model.p) || res.size;
     if (!params && res.experts) params = res.experts.count * res.experts.each * 1e9 * 0.8;
     if (!params) return null;
     var active = (res.match && res.match.model.a) || res.active || params;
-    var bits = res.bits, assumed = false;
+    var bits = res.bits, assumed = false, assumedLabel = "Q4_K_M (4-bit)";
     if (!bits) {
       assumed = true;
       bits = res.format === "original" ? 16 : 4.9;
+      // gpt-oss ships in its own 4-bit format (MXFP4), slightly smaller than Q4_K_M
+      if (res.family && res.family.name === "gpt-oss" && res.format !== "original") { bits = 4.25; assumedLabel = "MXFP4 (4-bit), the format gpt-oss ships in"; }
     }
     var weights = params * bits / 8 / 1e9;
     var need = weights * 1.1 + 1.0;
     var q4 = params * 4.9 / 8 / 1e9;
     return {
-      params: params, active: active, bits: bits, assumedBits: assumed,
+      params: params, active: active, bits: bits, assumedBits: assumed, assumedLabel: assumedLabel,
       downloadGB: weights, needGB: need, q4DownloadGB: q4, q4NeedGB: q4 * 1.1 + 1.0,
       activeGB: active * bits / 8 / 1e9
     };
@@ -601,7 +603,9 @@
       need = e.q4NeedGB;
     }
     var ram = +hw.ram || 0, vram = +hw.vram || 0;
-    var cpuSpeed = speedWord(useQ4 ? e.active * 4.9 / 8 / 1e9 : e.activeGB);
+    var activeGB = useQ4 ? e.active * 4.9 / 8 / 1e9 : e.activeGB;
+    var gpu = hw.os === "mac-intel" ? "none" : (hw.gpu || "none");
+    var card = /^(nvidia|amd|intel)$/.test(gpu) && vram > 0;
 
     if (hw.os === "mac-arm") {
       var usable = ram * 0.7;
@@ -609,26 +613,56 @@
       else if (need <= ram * 0.85) { out.verdict = "tight"; out.label = "Tight fit"; out.detail.push("It may load if you close other apps, but it will be squeezed."); }
       else { out.verdict = "no"; out.label = "Too big for this Mac"; }
       out.detail.push("Needs roughly " + gb(need) + " GB. Macs share memory between the processor and graphics, and by default macOS lets the graphics side use only part of it (roughly two-thirds to three-quarters), so about " + gb(usable) + " GB of your " + ram + " GB is a safe budget.");
-    } else if (hw.gpu && hw.gpu !== "none" && vram > 0 && hw.os !== "mac-intel") {
+    } else if (card) {
       var gpuBudget = vram * 0.9 - 0.3;
       var sysBudget = Math.max(ram - 4, 0);
       if (need <= gpuBudget) { out.verdict = "good"; out.label = "Runs well"; out.detail.push("Fits entirely on your graphics card (needs roughly " + gb(need) + " GB of " + vram + " GB)."); }
       else if (need <= gpuBudget + sysBudget) { out.verdict = "slow"; out.label = "Runs, but slowly"; out.detail.push("Needs roughly " + gb(need) + " GB, more than your card's " + vram + " GB. The rest spills into regular memory, which is much slower."); }
       else { out.verdict = "no"; out.label = "Too big for this computer"; out.detail.push("Needs roughly " + gb(need) + " GB, more than your graphics card and memory combined can spare."); }
-      if (hw.gpu === "amd") out.detail.push("AMD support depends on the card model. Check Ollama's or LM Studio's list of supported cards.");
-      if (hw.gpu === "intel") out.detail.push("Support for Intel graphics varies by app. LM Studio and llama.cpp have options; check before relying on it.");
+      if (gpu === "amd") out.detail.push("AMD support depends on the card model. Check Ollama's or LM Studio's list of supported cards.");
+      if (gpu === "intel") out.detail.push("Support for Intel graphics varies by app. LM Studio and llama.cpp have options; check before relying on it.");
+    } else if (gpu === "aimax") {
+      // Ryzen AI Max ("Strix Halo"): fast shared memory; on Windows up to 96 GB of 128 GB can be set aside for graphics.
+      var aiBudget = ram * 0.75 - 0.5;
+      var allBudget = Math.max(ram - 4, 0);
+      var sp = speed(BW.aimax, activeGB);
+      if (need <= aiBudget) { out.verdict = sp.ok ? "good" : "slow"; out.label = sp.ok ? "Runs well" : "Runs, but slowly"; }
+      else if (need <= allBudget) { out.verdict = "slow"; out.label = "Runs, but slowly"; out.detail.push("Too big for the graphics share alone, so part of it runs on the processor, which is slower."); }
+      else if (need <= ram - 2) { out.verdict = "tight"; out.label = "Tight fit"; out.detail.push("It may load if you close other apps, but it will be squeezed and slow."); }
+      else { out.verdict = "no"; out.label = "Too big for this computer"; }
+      out.detail.push("Needs roughly " + gb(need) + " GB. Ryzen AI Max chips share fast memory between the processor and graphics. On Windows, up to three-quarters of it can be set aside for graphics in AMD's Variable Graphics Memory setting, which is about " + gb(ram * 0.75) + " GB of your " + ram + " GB. Linux can allow more.");
+      if (out.verdict !== "no") out.detail.push(sp.text);
     } else {
       var budget = Math.max(ram - 4, 0);
-      if (need <= budget) { out.verdict = cpuSpeed === "usable" ? "good" : "slow"; out.label = cpuSpeed === "usable" ? "Runs on the processor" : "Runs, but slowly"; }
+      var igpu = gpu === "igpu";
+      var sp2 = speed(igpu ? BW.igpu : BW.cpu, activeGB);
+      if (need <= budget) { out.verdict = sp2.ok ? "good" : "slow"; out.label = sp2.ok ? "Runs well" : "Runs, but slowly"; }
+      else if (need <= ram - 2) { out.verdict = "tight"; out.label = "Tight fit"; out.detail.push("It may load if you close other apps, but it will be squeezed."); }
       else { out.verdict = "no"; out.label = "Too big for this computer"; }
-      out.detail.push("Without a graphics card it runs on the processor and regular memory. Needs roughly " + gb(need) + " GB; you have " + ram + " GB, with about 4 GB set aside for the system.");
-      if (out.verdict !== "no") out.detail.push(cpuSpeed === "usable" ? "Small enough to respond at a usable pace on most modern computers." : cpuSpeed === "slow" ? "Expect to wait while it writes each answer." : "Expect it to be very slow.");
+      out.detail.push((igpu
+        ? "Built-in graphics share your system memory. "
+        : "Without a graphics card it runs on the processor and regular memory. ") +
+        "Needs roughly " + gb(need) + " GB; you have " + ram + " GB, with about 4 GB set aside for the system.");
+      if (out.verdict !== "no") out.detail.push(sp2.text);
+      if (igpu) out.detail.push("Ollama and LM Studio can use built-in AMD Radeon and Intel graphics through Vulkan on Windows and Linux. It helps, but memory speed still limits how fast answers appear. Support is newer, so if it seems slow, check that the app is using the graphics.");
       if (hw.os === "mac-intel") out.detail.push("On Intel Macs, plan on the processor doing the work.");
     }
     if (e.active < e.params * 0.6) out.detail.push("Because only about " + fmtCount(e.active) + " of its " + fmtCount(e.params) + " parameters work at a time, it responds faster than its full size suggests.");
     return out;
   }
-  function speedWord(activeGB) { return activeGB <= 2.5 ? "usable" : activeGB <= 6 ? "slow" : "very slow"; }
+
+  // Rough effective memory speed in GB/s. Writing each word means reading the
+  // active part of the model from memory, so speed is about bandwidth / model size.
+  // cpu: dual-channel DDR5 used by the processor; igpu: same memory used by built-in
+  // graphics; aimax: Ryzen AI Max, rated 256 GB/s. These are estimates, not benchmarks.
+  var BW = { cpu: 40, igpu: 55, aimax: 150 };
+  function speed(bw, activeGB) {
+    var t = bw / Math.max(activeGB, 0.1);
+    if (t >= 20) return { ok: true, text: "Should respond quickly." };
+    if (t >= 8) return { ok: true, text: "Should write answers at about reading speed." };
+    if (t >= 3) return { ok: false, text: "Expect to wait while it writes each answer." };
+    return { ok: false, text: "Expect it to be very slow." };
+  }
 
   // ---------- How to get it ----------
   function howTo(res) {
