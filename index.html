@@ -1,0 +1,402 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Model Name Decoder</title>
+<meta name="claude:search" content="A plain-English decoder for AI model names from Ollama and Hugging Face. Paste a name like qwen3:8b or a GGUF or MLX file and it explains each part, shows facts from a saved model list, and estimates whether it will run on your computer. Includes a short glossary of AI terms. Works like a catalog card for AI models.">
+<style>
+/* VOICE everyday teaching tool for library staff, calm and exact
+   IDEA a catalog card and spine label: the model name split into labelled fields
+   PICTURE the decoded name drawn large as a row of labelled segments
+   COLOUR white ground, ink, red tab for the one thing that matters, slate for data, pale panels
+   TYPE system serif for headings, system sans for text (no web fonts, so nothing is sent to font servers and it works offline)
+   LAYOUT title and input across the top, the decoded strip full width, then explanation beside facts and fit; stacks on phones */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#10191e);--ink:light-dark(#121212,#e9eef1);--mute:light-dark(#4a5560,#a9b6bf);--red:light-dark(#c8100a,#ff6a5f);--slate:light-dark(#2e6f8e,#7fc0dd);--panel:light-dark(#e3ecf0,#18262e);--line:light-dark(#c9d5db,#2b3b45);--good:light-dark(#1d7a3e,#6fd394);--warn:light-dark(#9a5b00,#f2b866)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:24px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Iowan Old Style","Palatino Linotype",Palatino,Georgia,"Times New Roman",serif;font-weight:600;letter-spacing:-.01em;line-height:1.1;text-wrap:balance;margin:0}
+.wrap{max-width:1240px;margin:0 auto;padding:0 max(4vw,16px)}
+a{color:var(--slate)}
+:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+code,pre{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{border-bottom:1px solid var(--line);padding:28px 0 24px}
+.tab{display:inline-block;background:var(--red);color:#fff;font-weight:700;font-size:14px;padding:4px 10px;margin-bottom:14px}
+.top h1{font-size:clamp(32px,4.4vw,48px)}
+.lede{color:var(--mute);margin:10px 0 18px;max-width:62ch}
+.search{position:relative;display:flex;gap:10px;flex-wrap:wrap}
+.search input{flex:1 1 320px;font-size:18px;padding:12px 14px;border:2px solid var(--ink);border-radius:4px;background:var(--bg);color:var(--ink);min-height:50px}
+.btn{font:inherit;font-weight:650;min-height:44px;padding:10px 18px;border-radius:4px;border:2px solid var(--ink);background:var(--ink);color:var(--bg);cursor:pointer}
+.btn.ghost{background:transparent;color:var(--ink)}
+.btn:hover{filter:brightness(1.15)}
+.sugg{position:absolute;left:0;right:0;top:56px;z-index:5;list-style:none;margin:0;padding:4px;background:var(--bg);border:2px solid var(--ink);border-radius:4px;max-height:320px;overflow:auto;box-shadow:0 6px 18px rgba(0,0,0,.18)}
+.sugg[hidden]{display:none}
+.sugg li{padding:9px 10px;cursor:pointer;border-radius:3px;display:flex;justify-content:space-between;gap:12px}
+.sugg li[aria-selected=true],.sugg li:hover{background:var(--panel)}
+.sugg small{color:var(--mute);white-space:nowrap}
+.ex{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px;align-items:center}
+.ex span{color:var(--mute);font-size:14px}
+.chip{font:14px ui-monospace,Menlo,Consolas,monospace;border:1px solid var(--line);background:var(--panel);color:var(--ink);padding:6px 10px;border-radius:999px;cursor:pointer;min-height:36px}
+</style>
+<header class="top">
+  <div class="wrap">
+    <div class="tab">Model Name Decoder</div>
+    <h1>What does this AI model name mean?</h1>
+    <p class="lede">Paste a model name from Ollama or Hugging Face. Each part gets explained in plain English, with a rough check of whether it will run on your computer.</p>
+    <form class="search" id="form" role="search" autocomplete="off">
+      <label for="q" class="sr">Model name</label>
+      <input id="q" name="q" type="text" spellcheck="false" placeholder="e.g. qwen3:8b or unsloth/Qwen3-8B-GGUF" role="combobox" aria-expanded="false" aria-controls="sugg" aria-autocomplete="list">
+      <button class="btn" type="submit">Decode</button>
+      <ul class="sugg" id="sugg" role="listbox" hidden aria-label="Matching models"></ul>
+    </form>
+    <div class="ex"><span>Try:</span>
+      <button class="chip" type="button">qwen3:30b-a3b-instruct-2507-q4_K_M</button>
+      <button class="chip" type="button">gemma3:4b</button>
+      <button class="chip" type="button">mlx-community/Qwen3.6-35B-A3B-4bit</button>
+      <button class="chip" type="button">unsloth/gpt-oss-20b-GGUF</button>
+      <button class="chip" type="button">deepseek-ai/DeepSeek-R1-Distill-Qwen-7B</button>
+    </div>
+  </div>
+</header>
+
+<style>
+.res{padding-top:26px;padding-bottom:8px}
+.summary{font-size:clamp(19px,2.2vw,23px);line-height:1.4;max-width:70ch;margin:0 0 18px}
+.strip{display:flex;flex-wrap:wrap;gap:6px;align-items:stretch;margin:0 0 8px}
+.seg{display:flex;flex-direction:column;border:2px solid var(--ink);border-radius:4px;overflow:hidden;cursor:pointer;background:var(--bg);color:var(--ink);font:inherit;padding:0;text-align:left;transition:transform .15s}
+.seg:hover{transform:translateY(-2px)}
+.seg b{font:600 clamp(18px,2.4vw,26px)/1.1 ui-monospace,Menlo,Consolas,monospace;padding:10px 12px;overflow-wrap:anywhere}
+.seg i{font-style:normal;font-size:13px;font-weight:600;padding:4px 12px;background:var(--ink);color:var(--bg)}
+.seg[data-c=Family] i{background:var(--red);color:#fff}
+.seg[data-c=Family]{border-color:var(--red)}
+.seg[data-c=Size] i,.seg[data-c=Compression] i{background:var(--slate);color:#fff}
+.seg[data-c=Size],.seg[data-c=Compression]{border-color:var(--slate)}
+.seg[data-c=Uploader],.seg[data-c=Other],.seg[data-c=Version]{border-style:dashed}
+.seg[data-c=Uploader] i,.seg[data-c=Other] i,.seg[data-c=Version] i{background:var(--panel);color:var(--ink)}
+.legend{font-size:14px;color:var(--mute);margin:0 0 6px}
+.badge{display:inline-block;font-size:12px;font-weight:700;padding:2px 8px;border-radius:999px;white-space:nowrap;vertical-align:2px}
+.b-name{background:var(--panel);color:var(--ink)}
+.b-data{background:var(--slate);color:#fff}
+.b-est{background:transparent;color:var(--warn);border:1px solid var(--warn)}
+.empty{padding:20px;border:2px dashed var(--line);border-radius:6px;color:var(--mute)}
+</style>
+<main>
+<section class="res wrap" aria-labelledby="resh">
+  <h2 id="resh" class="sr">Result</h2>
+  <div id="out" aria-live="polite"></div>
+</section>
+
+<style>
+.grid{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:28px;padding:18px 0 34px}
+@media(max-width:860px){.grid{grid-template-columns:minmax(0,1fr)}}
+.parts{list-style:none;margin:0;padding:0;border-top:1px solid var(--line)}
+.parts li{display:grid;grid-template-columns:minmax(90px,auto) minmax(0,1fr);gap:4px 16px;padding:12px 0;border-bottom:1px solid var(--line)}
+.parts li:target,.parts li.hl{background:var(--panel)}
+.parts code{font-weight:700;font-size:15px;overflow-wrap:anywhere}
+.parts .k{font-size:13px;color:var(--mute);display:block}
+.parts p{margin:0}
+.parts a{font-size:14px}
+@media(max-width:520px){.parts li{grid-template-columns:minmax(0,1fr)}}
+.note{margin:12px 0 0;padding:10px 14px;border-left:4px solid var(--slate);background:var(--panel)}
+.note.w{border-color:var(--red)}
+.panel{background:var(--panel);border-radius:6px;padding:18px;margin-bottom:18px}
+.panel h3{font-size:22px;margin-bottom:10px;display:flex;gap:10px;align-items:baseline;flex-wrap:wrap}
+dl.facts{display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 14px;margin:0}
+dl.facts dt{color:var(--mute);font-size:14px}
+dl.facts dd{margin:0;font-weight:600;overflow-wrap:anywhere}
+.small{font-size:14px;color:var(--mute);margin:10px 0 0}
+</style>
+
+<style>
+.hw{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin-bottom:14px}
+.hw label{font-size:14px;font-weight:600;display:flex;flex-direction:column;gap:4px}
+.hw label[hidden]{display:none}
+.hw select{font:inherit;font-size:16px;min-height:44px;padding:8px;border:1px solid var(--mute);border-radius:4px;background:var(--bg);color:var(--ink)}
+.verdict{font:600 clamp(26px,3vw,34px)/1.1 "Iowan Old Style","Palatino Linotype",Georgia,serif;margin:4px 0 8px}
+.v-good{color:var(--good)}.v-slow,.v-tight{color:var(--warn)}.v-no{color:var(--red)}.v-unknown,.v-ok{color:var(--slate)}
+.nums{display:flex;flex-wrap:wrap;gap:8px 22px;margin:0 0 8px}
+.nums div{font-size:14px;color:var(--mute)}
+.nums b{display:block;font-size:22px;color:var(--ink);white-space:nowrap}
+.fitd{margin:0;padding-left:18px}
+.fitd li{margin:4px 0}
+.how p{margin:8px 0 4px}
+.codebox{display:flex;gap:8px;align-items:stretch;flex-wrap:wrap}
+.codebox pre{flex:1 1 220px;margin:0;padding:10px 12px;background:var(--bg);border:1px solid var(--line);border-radius:4px;overflow-x:auto;font-size:14px}
+.copy{min-height:40px;padding:6px 14px;font-size:14px}
+</style>
+
+<style>
+.gloss{background:var(--panel);padding:clamp(28px,4vw,56px) 0}
+.gloss h2{font-size:clamp(28px,3.4vw,40px);margin-bottom:6px}
+.gloss .lede{margin-bottom:22px}
+.terms{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px}
+.term{background:var(--bg);border-radius:6px;padding:16px 18px;border-top:4px solid var(--ink)}
+.term.key{border-top-color:var(--red)}
+.term h3{font-size:21px;margin-bottom:6px}
+.term p{margin:0 0 6px}
+.term .lib{font-size:14px;color:var(--mute);margin:0}
+.term:target{outline:3px solid var(--red)}
+footer{padding:28px 0 40px;font-size:14px;color:var(--mute)}
+footer p{max-width:80ch}
+</style>
+
+<div class="wrap">
+  <div class="grid">
+    <div>
+      <h2 style="font-size:26px;margin-bottom:10px">Part by part</h2>
+      <p class="legend">Where each answer comes from: <span class="badge b-name">From the name</span> <span class="badge b-data">From model data</span> <span class="badge b-est">Estimate</span></p>
+      <ol class="parts" id="parts"></ol>
+      <div id="notes"></div>
+    </div>
+    <div>
+      <section class="panel" aria-labelledby="facth">
+        <h3 id="facth">Model facts <span class="badge b-data">From model data</span></h3>
+        <div id="facts"></div>
+      </section>
+      <section class="panel" aria-labelledby="fith">
+        <h3 id="fith">Will it run on my computer? <span class="badge b-est">Estimate</span></h3>
+        <div class="hw">
+          <label for="os">Computer
+            <select id="os"><option value="win">Windows PC</option><option value="mac-arm">Mac, Apple Silicon (M1 or newer)</option><option value="mac-intel">Mac, Intel</option><option value="linux">Linux PC</option></select></label>
+          <label for="gpu" id="gpuL">Graphics card
+            <select id="gpu"><option value="none">None or built-in</option><option value="nvidia" selected>NVIDIA</option><option value="amd">AMD</option><option value="intel">Intel Arc</option></select></label>
+          <label for="vram" id="vramL">Graphics memory
+            <select id="vram"><option>4</option><option>6</option><option selected>8</option><option>10</option><option>12</option><option>16</option><option>20</option><option>24</option><option>32</option><option>48</option></select></label>
+          <label for="ram">System memory (RAM)
+            <select id="ram"><option>8</option><option selected>16</option><option>24</option><option>32</option><option>36</option><option>48</option><option>64</option><option>96</option><option>128</option></select></label>
+        </div>
+        <p class="small" id="hwhint">Example settings shown. Change them to match your computer; they're remembered in this browser only.</p>
+        <div id="fit"></div>
+      </section>
+      <section class="panel how" aria-labelledby="howh">
+        <h3 id="howh">How to get it</h3>
+        <div id="how"></div>
+      </section>
+    </div>
+  </div>
+</div>
+</main>
+
+<section class="gloss" aria-labelledby="glh">
+  <div class="wrap">
+    <h2 id="glh">AI terms in plain English</h2>
+    <p class="lede">The words that show up in model names and AI news, with a library comparison where it helps.</p>
+    <div class="terms">
+      <article class="term key" id="g-how"><h3>How it works</h3><p>The AI predicts the next word, one piece at a time, based on patterns it learned from huge amounts of text. It isn't looking anything up unless it's connected to a tool.</p><p class="lib">That's why it can sound confident and still be wrong, and why answers need checking.</p></article>
+      <article class="term" id="g-tokens"><h3>Tokens</h3><p>The chunks the AI reads and writes, often part of a word. A common rule of thumb is that one token is about three-quarters of an English word.</p></article>
+      <article class="term" id="g-context"><h3>Context window</h3><p>How many tokens the AI can keep in mind at once: your question, the documents you give it and its own answer.</p><p class="lib">Think of the size of the desk, not the size of the stacks.</p></article>
+      <article class="term" id="g-params"><h3>Parameters</h3><p>The internal settings the model adjusted during training. "8b" means 8 billion of them. More usually means more capable, but it also needs more memory.</p></article>
+      <article class="term" id="g-layers"><h3>Layers</h3><p>The stages your words pass through inside the model. Each layer refines its understanding before the answer comes out.</p></article>
+      <article class="term" id="g-moe"><h3>Mixture of experts</h3><p>The model holds many specialist sections, and a router sends each token to only a few. "30b-a3b" means 30 billion in total, about 3 billion working at a time.</p><p class="lib">Like reference desk triage handing a question to the right subject specialist.</p></article>
+      <article class="term" id="g-quant"><h3>Quantization</h3><p>Rounding the model's numbers so the file is smaller. "Q4" or "4bit" means about 4 bits per number instead of 16: a much smaller download with a small loss in quality.</p></article>
+      <article class="term" id="g-mcp"><h3>MCP (Model Context Protocol)</h3><p>A shared standard that lets AI apps connect to outside tools and data, such as a calendar or a database.</p><p class="lib">It does for AI roughly what SIP2 does for self-check machines talking to the ILS.</p></article>
+      <article class="term" id="g-format"><h3>File formats</h3><p><b>GGUF</b> runs on ordinary Windows, Mac and Linux computers through Ollama, LM Studio or llama.cpp. <b>MLX</b> runs only on Apple Silicon Macs. <b>AWQ</b> and <b>GPTQ</b> are for NVIDIA cards on servers.</p></article>
+      <article class="term" id="g-instruct"><h3>Instruct, base and thinking</h3><p><b>Instruct</b> (or "it") is tuned to chat and follow directions. <b>Base</b> is the raw model, mostly for developers. <b>Thinking</b> models reason step by step before answering: better at logic, slower.</p></article>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap">
+    <p id="about"></p>
+    <p>Memory and speed figures are rough estimates for short conversations; longer conversations need more memory. What you type stays in your browser. The "Look it up on Hugging Face" button sends the model name to Hugging Face. Like most websites, the host that serves this page may keep basic visit logs.</p>
+  </div>
+</footer>
+
+<script src="models.js"></script>
+<script src="decoder.js"></script>
+<script>
+{
+  const D = window.Decoder;
+  const data = window.MODEL_DATA || null;
+  const idx = D.buildIndex(data);
+  const $ = id => document.getElementById(id);
+  const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+  const BADGE = {name:'<span class="badge b-name">From the name</span>', data:'<span class="badge b-data">From model data</span>', est:'<span class="badge b-est">Estimate</span>'};
+  const GL = {quant:"g-quant", moe:"g-moe", params:"g-params", context:"g-context", instruct:"g-instruct", thinking:"g-instruct", format:"g-format", mcp:"g-mcp"};
+  let current = null;
+
+  $("about").textContent = data
+    ? "Model facts come from llmfit by Alex Jones (MIT License), github.com/AlexsJones/llmfit. This copy lists " + data.models.length.toLocaleString("en-US") + " models with at least " + data.minDownloads.toLocaleString("en-US") + " downloads, saved " + data.generated + "."
+    : "The saved model list didn't load, so only explanations from the name are available.";
+
+  // ---------- Hardware settings ----------
+  const HW_KEY = "decoder-hw-v1";
+  function loadHw() { try { const v = JSON.parse(localStorage.getItem(HW_KEY) || "null"); if (v) { ["os","gpu","vram","ram"].forEach(k => { if (v[k]) $(k).value = v[k]; }); $("hwhint").textContent = "Your saved settings. They're remembered in this browser only."; } } catch (e) {} }
+  function saveHw() { try { localStorage.setItem(HW_KEY, JSON.stringify(hw())); } catch (e) {} }
+  function hw() { return { os: $("os").value, gpu: $("gpu").value, vram: +$("vram").value, ram: +$("ram").value }; }
+  function syncHwFields() {
+    const mac = $("os").value.startsWith("mac");
+    $("gpuL").hidden = mac;
+    $("vramL").hidden = mac || $("gpu").value === "none";
+  }
+  ["os","gpu","vram","ram"].forEach(k => $(k).addEventListener("change", () => { syncHwFields(); saveHw(); $("hwhint").textContent = "Saved in this browser only."; if (current) renderFit(current); }));
+
+  // ---------- Decode and render ----------
+  function run(name) {
+    const r = D.decode(name, idx);
+    current = r;
+    if (!r.model && !r.file) { $("out").innerHTML = '<p class="empty">Type or paste a model name above, or pick one of the examples.</p>'; ["parts","notes","facts","fit","how"].forEach(i => $(i).innerHTML = ""); return; }
+    renderTop(r); renderParts(r); renderFacts(r); renderFit(r); renderHow(r);
+  }
+
+  function summary(r) {
+    const bits = [];
+    const f = r.family;
+    let lead = f ? f.name + (f.version ? " " + f.version : "") + " from " + f.maker : "A model this tool doesn't recognize by family";
+    const m = r.match && r.match.model;
+    const p = (m && m.p) || r.size;
+    if (p) bits.push(D.fmtCount(p) + " parameters");
+    const a = (m && m.a) || r.active;
+    if (a && p && a < p * 0.6) bits.push("about " + D.fmtCount(a) + " active at a time");
+    if (r.purpose.some(x => /instruct|it|chat/.test(x))) bits.push("tuned for chat");
+    if (r.purpose.some(x => /think|reason|r1/.test(x))) bits.push("reasons step by step");
+    if (r.purpose.some(x => /coder|code/.test(x))) bits.push("specialized for code");
+    if (r.purpose.some(x => /vl|vision|omni/.test(x))) bits.push("can read images");
+    if (r.quant) bits.push("compressed to " + r.quant);
+    const fmt = { ollama: "Runs in Ollama.", gguf: "A GGUF file for Ollama, LM Studio or llama.cpp.", mlx: "MLX format: Apple Silicon Macs only.", original: "Looks like the original full-size files.", awq: "A server format for NVIDIA cards.", gptq: "A server format for NVIDIA cards." }[r.format] || "";
+    return lead + (bits.length ? ": " + bits.join(", ") + "." : ".") + (fmt ? " " + fmt : "");
+  }
+
+  function renderTop(r) {
+    const segs = r.parts.map((p, i) => '<button type="button" class="seg" data-c="' + esc(p.cat) + '" data-i="' + i + '"><b>' + esc(p.label) + '</b><i>' + esc(p.cat) + '</i></button>').join("");
+    $("out").innerHTML = '<p class="summary">' + esc(summary(r)) + '</p>' +
+      (segs ? '<div class="strip" aria-label="The name, split into parts">' + segs + '</div><p class="legend">Select a part to jump to its explanation.</p>' : '');
+    $("out").querySelectorAll(".seg").forEach(b => b.addEventListener("click", () => {
+      const li = document.getElementById("part-" + b.dataset.i);
+      if (!li) return;
+      document.querySelectorAll(".parts li.hl").forEach(x => x.classList.remove("hl"));
+      li.classList.add("hl"); li.scrollIntoView({ block: "center", behavior: "smooth" }); li.focus({ preventScroll: true });
+    }));
+  }
+
+  function renderParts(r) {
+    $("parts").innerHTML = r.parts.map((p, i) =>
+      '<li id="part-' + i + '" tabindex="-1"><div><code>' + esc(p.label) + '</code><span class="k">' + esc(p.cat) + '</span></div><div><p>' + esc(p.text) + ' ' + BADGE[p.src] + '</p>' +
+      (p.gl && GL[p.gl] ? '<a href="#' + GL[p.gl] + '">What does this mean?</a>' : '') + '</div></li>').join("") +
+      (r.unknown.length ? '<li><div><code>' + esc(r.unknown.join(" ")) + '</code><span class="k">Not recognized</span></div><div><p>This tool doesn\'t know these words yet. They may be a product name or a label the uploader chose.</p></div></li>' : '');
+    $("notes").innerHTML = r.warnings.map(w => '<p class="note w"><b>Caution:</b> ' + esc(w) + '</p>').join("") + r.notes.map(n => '<p class="note">' + esc(n) + '</p>').join("");
+  }
+
+  function renderFacts(r) {
+    const m = r.match && r.match.model;
+    if (!m) {
+      $("facts").innerHTML = '<p style="margin:0">This exact model isn\'t in the saved list of popular models' + (r.size ? '' : ', and the name alone is too vague to guess') + '.</p>' + lookupBtn(r);
+      wireLookup(r); return;
+    }
+    const rows = [];
+    rows.push(["Matched to", m.n]);
+    if (m.p) rows.push(["Parameters", D.fmtCount(m.p)]);
+    if (m.a) rows.push(["Active at a time", D.fmtCount(m.a) + (m.ne ? " (" + m.ae + " of " + m.ne + " experts)" : "")]);
+    if (m.u) rows.push(["Best for", m.u]);
+    if (m.k) rows.push(["Abilities", m.k.map(x => ({tool_use:"can use tools", vision:"can read images", audio:"audio", tts:"speech output"}[x] || x)).join(", ")]);
+    if (m.r) rows.push(["Released", m.r]);
+    if (m.d) rows.push(["Downloads", m.d.toLocaleString("en-US") + " (Hugging Face)"]);
+    let how = r.match.how === "exact" ? "" : '<p class="small">Closest match by name. Check that it\'s the model you meant.</p>';
+    if (r.size && m.p && (m.p / r.size < 0.6 || m.p / r.size > 1.6)) how += '<p class="small"><b>The saved data disagrees with the size in the name.</b> Trust the name, or check the model page.</p>';
+    how += '<p class="small">Gathered automatically by the llmfit project and not checked by hand. Most entries are right, but some contain errors, so confirm important details on the model\'s own page.</p>';
+    $("facts").innerHTML = '<dl class="facts">' + rows.map(x => '<dt>' + esc(x[0]) + '</dt><dd>' + esc(x[1]) + '</dd>').join("") + '</dl>' + how;
+  }
+
+  function lookupBtn(r) {
+    if (r.owner && r.model && r.kind !== "ollama") return '<p><button class="btn ghost" type="button" id="hfbtn">Look it up on Hugging Face</button></p><div id="hfout"></div>';
+    if (r.kind === "ollama" || r.kind === "name") return '<p class="small"><a href="https://ollama.com/' + (r.owner ? esc(r.owner) + "/" : "library/") + esc(r.model) + '/tags">See its versions on ollama.com</a></p>';
+    return "";
+  }
+  function wireLookup(r) {
+    const b = $("hfbtn"); if (!b) return;
+    b.addEventListener("click", () => {
+      const id = r.owner + "/" + r.model, out = $("hfout");
+      out.textContent = "Asking Hugging Face…";
+      D.hfLookup(id).then(j => {
+        const rows = [];
+        if (j.params) rows.push(["Parameters", D.fmtCount(j.params)]);
+        if (j.context) rows.push(["Context window", j.context.toLocaleString("en-US") + " tokens"]);
+        if (j.task) rows.push(["Task", j.task]);
+        if (j.base) rows.push(["Based on", j.base]);
+        if (j.license) rows.push(["License", j.license]);
+        if (j.downloads) rows.push(["Recent downloads", j.downloads.toLocaleString("en-US")]);
+        if (j.gated) rows.push(["Access", "Requires accepting the maker's terms"]);
+        out.innerHTML = rows.length ? '<dl class="facts">' + rows.map(x => '<dt>' + esc(x[0]) + '</dt><dd>' + esc(x[1]) + '</dd>').join("") + '</dl><p class="small">Live from Hugging Face.</p>' : '<p class="small">Hugging Face had no details to show.</p>';
+        if (j.params && !r.size) { r.size = j.params; renderFit(r); }
+      }).catch(() => {
+        out.innerHTML = '<p class="small">Couldn\'t reach Hugging Face from this page. <a href="https://huggingface.co/' + esc(id) + '">Open the model page instead</a>.</p>';
+      });
+    });
+  }
+
+  function renderFit(r) {
+    const f = D.fit(r, hw());
+    const e = f.e;
+    let h = "";
+    if (f.verdict) h += '<p class="verdict v-' + esc(f.verdict) + '">' + esc(f.label) + '</p>';
+    const formatBlock = f.label === "Won't run on this computer" || f.label === "Wrong format for beginners";
+    if (e && !formatBlock) {
+      const orig = r.format === "original";
+      h += '<div class="nums"><div>Download size<b>about ' + esc(D.gb(orig ? e.q4DownloadGB : e.downloadGB)) + ' GB</b></div><div>Memory needed<b>about ' + esc(D.gb(orig ? e.q4NeedGB : e.needGB)) + ' GB</b></div></div>';
+      if (e.assumedBits && !orig) h += '<p class="small">No compression level in the name, so this assumes Q4_K_M (4-bit).</p>';
+    }
+    if (f.detail && f.detail.length) h += '<ul class="fitd">' + f.detail.map(d => '<li>' + esc(d) + '</li>').join("") + '</ul>';
+    $("fit").innerHTML = h || '<p class="small">Not enough information to estimate.</p>';
+  }
+
+  function renderHow(r) {
+    const h = D.howTo(r);
+    $("how").innerHTML = h.steps.map(s => '<p>' + esc(s.text) + '</p>' + (s.code ? '<div class="codebox"><pre><code>' + esc(s.code) + '</code></pre><button class="btn ghost copy" type="button" data-code="' + esc(s.code) + '">Copy</button></div>' : '')).join("") +
+      (h.link ? '<p><a href="' + esc(h.link.href) + '">' + esc(h.link.text) + '</a></p>' : '') +
+      (r.match && r.owner && r.kind !== "ollama" ? lookupBtn(r) : '');
+    $("how").querySelectorAll(".copy").forEach(b => b.addEventListener("click", () => {
+      const done = () => { b.textContent = "Copied"; setTimeout(() => b.textContent = "Copy", 1500); };
+      try { navigator.clipboard.writeText(b.dataset.code).then(done, () => selectCode(b)); } catch (e) { selectCode(b); }
+    }));
+    if (r.match && r.owner && r.kind !== "ollama") wireLookup(r);
+  }
+  function selectCode(b) { const pre = b.previousElementSibling; const range = document.createRange(); range.selectNodeContents(pre); const s = getSelection(); s.removeAllRanges(); s.addRange(range); b.textContent = "Press Ctrl+C"; }
+
+  // ---------- Search box with suggestions ----------
+  const q = $("q"), sugg = $("sugg");
+  let active = -1, items = [];
+  function showSugg() {
+    items = q.value.trim().length >= 2 ? idx.suggest(q.value, 8) : [];
+    active = -1;
+    if (!items.length) { sugg.hidden = true; q.setAttribute("aria-expanded", "false"); return; }
+    sugg.innerHTML = items.map((m, i) => '<li role="option" id="opt-' + i + '" aria-selected="false" data-i="' + i + '"><span>' + esc(m.n) + '</span><small>' + (m.p ? esc(D.fmtCount(m.p)) : "") + '</small></li>').join("");
+    sugg.hidden = false; q.setAttribute("aria-expanded", "true");
+  }
+  function pick(i) { q.value = items[i].n; closeSugg(); run(q.value); }
+  function closeSugg() { sugg.hidden = true; q.setAttribute("aria-expanded", "false"); q.removeAttribute("aria-activedescendant"); }
+  function move(d) {
+    if (sugg.hidden) return;
+    active = (active + d + items.length) % items.length;
+    sugg.querySelectorAll("li").forEach((li, i) => li.setAttribute("aria-selected", i === active ? "true" : "false"));
+    q.setAttribute("aria-activedescendant", "opt-" + active);
+    sugg.children[active].scrollIntoView({ block: "nearest" });
+  }
+  q.addEventListener("input", showSugg);
+  q.addEventListener("keydown", e => {
+    if (e.key === "ArrowDown") { e.preventDefault(); move(1); }
+    else if (e.key === "ArrowUp") { e.preventDefault(); move(-1); }
+    else if (e.key === "Escape") closeSugg();
+    else if (e.key === "Enter" && active > -1 && !sugg.hidden) { e.preventDefault(); pick(active); }
+  });
+  sugg.addEventListener("mousedown", e => { const li = e.target.closest("li"); if (li) { e.preventDefault(); pick(+li.dataset.i); } });
+  q.addEventListener("blur", () => setTimeout(closeSugg, 120));
+  $("form").addEventListener("submit", e => { e.preventDefault(); closeSugg(); run(q.value); });
+  document.querySelectorAll(".chip").forEach(c => c.addEventListener("click", () => { q.value = c.textContent; closeSugg(); run(q.value); }));
+
+  loadHw(); syncHwFields();
+  q.value = "qwen3:30b-a3b-instruct-2507-q4_K_M";
+  run(q.value);
+}
+</script>
+</body>
+</html>
