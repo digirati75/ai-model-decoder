@@ -45,6 +45,9 @@ code,pre{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
 .sugg small{color:var(--mute);white-space:nowrap}
 .ex{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px;align-items:center}
 .ex span{color:var(--mute);font-size:14px}
+.updated{margin:14px 0 0;font-size:15px;color:var(--mute)}
+.updated b{color:var(--ink)}
+.updated.old b{color:var(--red)}
 .chip{font:14px ui-monospace,Menlo,Consolas,monospace;border:1px solid var(--line);background:var(--panel);color:var(--ink);padding:6px 10px;border-radius:999px;cursor:pointer;min-height:36px}
 </style>
 <header class="top">
@@ -65,6 +68,7 @@ code,pre{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
       <button class="chip" type="button">unsloth/gpt-oss-20b-GGUF</button>
       <button class="chip" type="button">deepseek-ai/DeepSeek-R1-Distill-Qwen-7B</button>
     </div>
+    <p class="updated" id="updated"></p>
   </div>
 </header>
 
@@ -243,6 +247,19 @@ footer p{max-width:80ch}
   $("about").textContent = data
     ? "Model facts come from llmfit by Alex Jones (MIT License), github.com/AlexsJones/llmfit. This copy lists " + data.models.length.toLocaleString("en-US") + " models with at least " + data.minDownloads.toLocaleString("en-US") + " downloads, saved " + data.generated + "."
     : "The saved model list didn't load, so only explanations from the name are available.";
+
+  // ---------- Model list date, shown under the search box ----------
+  (function () {
+    const el = $("updated");
+    if (!data || !/^\d{4}-\d{2}-\d{2}$/.test(data.generated || "")) { el.textContent = "The saved model list didn't load, so only explanations from the name are available."; return; }
+    const [y, m, d] = data.generated.split("-").map(Number);
+    const months = ["January","February","March","April","May","June","July","August","September","October","November","December"];
+    const then = new Date(y, m - 1, d), now = new Date();
+    const days = Math.floor((new Date(now.getFullYear(), now.getMonth(), now.getDate()) - then) / 86400000);
+    el.innerHTML = 'Model list updated <b>' + months[m - 1] + " " + d + ", " + y + '</b>. ' + data.models.length.toLocaleString("en-US") + " popular models, refreshed monthly." +
+      (days > 45 ? " <b>This list may be out of date.</b>" : "");
+    if (days > 45) el.classList.add("old");
+  })();
 
   // ---------- Hardware settings ----------
   const HW_KEY = "decoder-hw-v1";
