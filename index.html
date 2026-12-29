@@ -46,6 +46,10 @@ code,pre{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
 .ex{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px;align-items:center}
 .ex span{color:var(--mute);font-size:14px}
 .updated{margin:14px 0 0;font-size:15px;color:var(--mute)}
+.src{margin:14px 0 0;font-size:15px;color:var(--mute);max-width:none}
+.src a{font-weight:600}
+.src .hint{display:block;font-size:14px;margin-top:2px}
+.grid[hidden]{display:none}
 .updated b{color:var(--ink)}
 .updated.old b{color:var(--red)}
 .chip{font:14px ui-monospace,Menlo,Consolas,monospace;border:1px solid var(--line);background:var(--panel);color:var(--ink);padding:6px 10px;border-radius:999px;cursor:pointer;min-height:36px}
@@ -59,8 +63,10 @@ code,pre{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
       <label for="q" class="sr">Model name</label>
       <input id="q" name="q" type="text" spellcheck="false" placeholder="e.g. qwen3:8b or unsloth/Qwen3-8B-GGUF" role="combobox" aria-expanded="false" aria-controls="sugg" aria-autocomplete="list">
       <button class="btn" type="submit">Decode</button>
+      <button class="btn ghost" type="button" id="clear">Clear</button>
       <ul class="sugg" id="sugg" role="listbox" hidden aria-label="Matching models"></ul>
     </form>
+    <p class="src">Find model names: <a href="https://ollama.com/search" target="_blank" rel="noopener">Ollama models</a> <span aria-hidden="true">·</span> <a href="https://huggingface.co/models?library=gguf&amp;sort=trending" target="_blank" rel="noopener">Hugging Face GGUF</a> (Windows, Mac, Linux) <span aria-hidden="true">·</span> <a href="https://huggingface.co/models?library=mlx&amp;sort=trending" target="_blank" rel="noopener">Hugging Face MLX</a> (Apple Silicon Macs). <span class="hint">These open in a new tab. Copy a name there, then paste it here.</span></p>
     <div class="ex"><span>Try:</span>
       <button class="chip" type="button">qwen3:30b-a3b-instruct-2507-q4_K_M</button>
       <button class="chip" type="button">gemma3:4b</button>
@@ -158,7 +164,7 @@ footer p{max-width:80ch}
 </style>
 
 <div class="wrap">
-  <div class="grid">
+  <div class="grid" id="resgrid" hidden>
     <div>
       <h2 style="font-size:26px;margin-bottom:10px">Part by part</h2>
       <p class="legend">Where each answer comes from: <span class="badge b-name">From the name</span> <span class="badge b-data">From model data</span> <span class="badge b-est">Estimate</span></p>
@@ -278,7 +284,15 @@ footer p{max-width:80ch}
   function run(name) {
     const r = D.decode(name, idx);
     current = r;
-    if (!r.model && !r.file) { $("out").innerHTML = '<p class="empty">Type or paste a model name above, or pick one of the examples.</p>'; ["parts","notes","facts","fit","how"].forEach(i => $(i).innerHTML = ""); return; }
+    if (!r.model && !r.file) {
+      current = null;
+      $("out").innerHTML = '<p class="empty">Paste a model name above and select Decode, or try one of the examples.</p>';
+      ["parts","notes","facts","fit","how"].forEach(i => $(i).innerHTML = "");
+      $("resgrid").hidden = true;
+      try { history.replaceState(null, "", location.href.split(/[?#]/)[0]); } catch (e) {}
+      return;
+    }
+    $("resgrid").hidden = false;
     renderTop(r); renderParts(r); renderFacts(r); renderFit(r); renderHow(r);
     try { history.replaceState(null, "", shareLink(r.input)); } catch (e) {}
   }
@@ -432,6 +446,7 @@ footer p{max-width:80ch}
   sugg.addEventListener("mousedown", e => { const li = e.target.closest("li"); if (li) { e.preventDefault(); pick(+li.dataset.i); } });
   q.addEventListener("blur", () => setTimeout(closeSugg, 120));
   $("form").addEventListener("submit", e => { e.preventDefault(); closeSugg(); run(q.value); });
+  $("clear").addEventListener("click", () => { q.value = ""; closeSugg(); run(""); q.focus(); });
   document.querySelectorAll(".chip").forEach(c => c.addEventListener("click", () => { q.value = c.textContent; closeSugg(); run(q.value); }));
 
   $("glsrc").textContent = "From the Model Name Decoder: " + location.href.split(/[?#]/)[0];
@@ -443,7 +458,7 @@ footer p{max-width:80ch}
   });
 
   loadHw(); syncHwFields();
-  let start = "qwen3:8b";
+  let start = "";
   try { const p = new URLSearchParams(location.search).get("q"); if (p && p.trim()) start = p.trim().slice(0, 300); } catch (e) {}
   q.value = start;
   run(q.value);
